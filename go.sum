@@ -1,5 +1,7 @@
 github.com/google/go-cmp v0.6.0 h1:ofyhxvXcZhMsU5ulbFiLKl/XBFqE1GSq7atu8tAmTRI=
 github.com/google/go-cmp v0.6.0/go.mod h1:17dUlkBOakJ0+DkrSSNjCkIjxS6bF9zb3elmeNGIjoY=
+github.com/jba/directives v0.0.0-20261217151031-b73d4f7cc4f0 h1:b3jneUaHSQUfcv/ZsVADYduJCCvXauuI1jTHjhLu/5U=
+github.com/jba/directives v0.0.0-20261217151031-b73d4f7cc4f0/go.mod h1:QegtHUFy9PHc8I8oyMCSDUyGBX8US0q82qJ/FX6j+vA=
 golang.org/x/mod v0.43.0 h1:MFuq5J6s35W9D3IjkwyWc9vHh0nENOrt5K8Iof4ofmg=
 golang.org/x/mod v0.43.0/go.mod h1:4ec1JnuyBz5+FIVhg86UsA39YG8BpnrZdJYSNHmGzHY=
 golang.org/x/sync v0.25.0 h1:dJnifr0nMV8/SBnBvdo4eSGGnrc3O4FFx6IqvtLcmRs=
