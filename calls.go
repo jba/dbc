@@ -73,7 +73,7 @@ func freeze(c *Contract, sig *types.Signature) (string, bool) {
 		text       string
 	}
 	var repls []repl
-	off := func(p token.Pos) int { return c.efset.Position(p).Offset }
+	off := func(p token.Pos) int { return int(p - c.Directive.ArgsPos) }
 	ok := true
 	var visit func(n ast.Node) bool
 	visit = func(n ast.Node) bool {

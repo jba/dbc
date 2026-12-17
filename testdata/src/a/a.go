@@ -61,14 +61,14 @@ func Field(x T) {}
 //dbc:require // want `dbc:require requires a boolean expression`
 func Empty() {}
 
-//dbc:frobnicate x // want `unknown dbc directive "frobnicate"`
+//dbc:frobnicate x // want `dbc: unknown directive //dbc:frobnicate`
 func Unknown(x int) {}
 
 // gofmt rewrites a malformed directive in a doc comment, like "//dbc: x",
 // into an ordinary comment by inserting a space after the slashes.
 // It leaves comments inside function bodies alone.
 func Malformed(x int) {
-	//dbc: x > 0 // want `malformed dbc directive`
+	//dbc: x > 0 // want `dbc: malformed directive`
 	for range x {
 	}
 }

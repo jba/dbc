@@ -17,7 +17,7 @@ func Search[E ~int | ~string](s []E, v E) (i int) {
 ```
 
 It exists to explore how a tool can associate directives with code
-(using the proposed `go/ast.ExtractDirectives`) and resolve and type-check
+(using [github.com/jba/directives](https://github.com/jba/directives)) and resolve and type-check
 references to Go symbols inside directive arguments.
 
 ```
@@ -46,18 +46,19 @@ contracts (`map[*types.Func][]*Contract` and `map[ast.Stmt][]*Contract`).
 
 ## How it works
 
-1. **Association.** `ExtractDirectives(fset, file, "dbc")` returns a map from
-   AST node to that node's `dbc` directives (`internal/directives` is a copy of
-   the proposed `go/ast` function from
-   [jba/go@annotation-support](https://github.com/jba/go/tree/annotation-support),
-   so this builds with Go 1.27). The node type decides validity:
-   `*ast.FuncDecl` for `require`/`ensure`, `*ast.ForStmt`/`*ast.RangeStmt` for
-   `invariant`. A malformed directive (`//dbc: x`) comes back with an empty
-   `Name`.
+1. **Association.** The analyzer requires `directives.Analyzer` and selects
+   its directives with
+   `FilterPath("github.com/jba/dbc", "dbc", "require", "ensure", "invariant")`,
+   so a file can rename the prefix with
+   `//go:directive PREFIX github.com/jba/dbc`. Malformed directives
+   (`//dbc: x`) and unknown names (`//dbc:frobnicate`) come back as
+   `Errors()`, which are reported as is. `Node(d)` gives the AST node of each
+   directive, and the node type decides validity: `*ast.FuncDecl` for
+   `require`/`ensure`, `*ast.ForStmt`/`*ast.RangeStmt` for `invariant`.
 
-2. **Parsing.** `parser.ParseExprFrom` parses `Directive.Args` using a private
-   `token.FileSet`, so the expression gets positions in a synthetic file. An
-   error at offset *n* of the expression is reported at `Directive.ArgsPos + n`.
+2. **Parsing.** `directives.ParseArgsExpr` parses `Directive.Args` so that the
+   expression's positions are those of the directive in the source file.
+   Syntax and type errors, and positions recorded in `Info`, need no mapping.
 
 3. **Resolution and type checking.** `types.CheckExpr(fset, pass.Pkg, pos, expr, info)`
    type-checks the expression "as if it had appeared at position pos". `pos` is
@@ -156,10 +157,11 @@ Things this prototype ran into that matter for directive design in general:
   position-indexed scopes). That's why the call-site check exports frozen,
   package-independent text as a fact rather than re-resolving the original
   expression.
-- **Expression positions are synthetic.** `CheckExpr` resolves names using its
-  `pos` argument, not the expression's own positions, so the expression can be
-  parsed with a separate `FileSet`. Errors must then be mapped back by offset.
-  `CheckExpr` returns only the first error.
+- **Expression positions.** `CheckExpr` resolves names using its `pos`
+  argument, not the expression's own positions, so the expression can be
+  parsed with any `FileSet`. `directives.ParseArgsExpr` parses it in a private
+  `FileSet` whose positions coincide with the source's, so `pass.Fset` can be
+  used for errors. `CheckExpr` returns only the first error.
 - **`untyped bool`.** The doc for `CheckExpr` notes that untyped constants aren't
   converted to a context type; for comparisons the recorded type is
   `untyped bool`, so the boolean check must look at the underlying basic kind,
