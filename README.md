@@ -31,9 +31,31 @@ example/example.go:52:6: call to Clamp violates precondition lo <= hi
 
 | Directive | Applies to | Expression may refer to |
 |---|---|---|
-| `//dbc:require E` | the function declaration it documents | anything in scope at the start of the function body: receiver, type parameters, parameters, package-level declarations, imported packages, predeclared identifiers. Not results. |
-| `//dbc:ensure E` | the function declaration it documents | the same, plus named results |
+| `//dbc:require E` | the function declaration or interface method it documents | anything in scope at the start of the function body: receiver, type parameters, parameters, package-level declarations, imported packages, predeclared identifiers. Not results. |
+| `//dbc:ensure E` | the function declaration or interface method it documents | the same, plus named results |
 | `//dbc:invariant E` | the `for` or `range` statement it immediately precedes | anything in scope at the start of the loop body, including loop variables and locals declared before the loop |
+
+For an interface method, the expression sees the method's parameters and
+named results, the type parameters of a generic interface, and everything in
+scope where the interface appears. Since the receiver has no name, `recv`
+denotes it (unless a parameter is named `recv`); its type is the interface
+type, instantiated with its own type parameters if generic:
+
+```go
+type Stack interface {
+	//dbc:require recv.Len() > 0
+	Pop() int
+	//dbc:require x >= 0 && x < limit
+	Push(x int)
+}
+```
+
+Go makes an interface method's parameters visible at no position, so
+`types.CheckExpr` can't be used; dbc calls `directives.CheckMethodExpr`,
+which type-checks in a synthetic package with the same import path whose
+scope holds the visible objects. Preconditions of interface methods are
+exported as facts and checked at calls through the interface
+(`s.Push(-1)`), in any package.
 
 The analyzer reports directives that are malformed, unknown, misplaced, have no
 expression, don't parse, don't type-check, or aren't boolean, with positions
@@ -178,6 +200,6 @@ Things this prototype ran into that matter for directive design in general:
 
 - Contracts are only checked for well-formedness; nothing is verified or
   instrumented, except the constant-argument call check.
-- The call check skips methods, variadic functions, generic functions, and
+- The call check skips methods of generic types, variadic functions, generic functions, and
   preconditions that mention globals or non-constant package-level functions.
 - There is no `old(x)` for postconditions.

@@ -37,7 +37,7 @@ func placeholder(i int) string { return fmt.Sprintf("_dbc_param_%d", i) }
 func exportRequireFacts(pass *analysis.Pass, res *Result) {
 	for fn, contracts := range res.Funcs {
 		sig := fn.Signature()
-		if sig.Recv() != nil || sig.Variadic() || sig.TypeParams().Len() > 0 {
+		if sig.Variadic() || sig.TypeParams().Len() > 0 || genericRecv(sig) {
 			continue // keep the prototype simple
 		}
 		var fact requireFact
@@ -54,6 +54,19 @@ func exportRequireFacts(pass *analysis.Pass, res *Result) {
 			pass.ExportObjectFact(fn, &fact)
 		}
 	}
+}
+
+// genericRecv reports whether sig is a method of a generic type.
+func genericRecv(sig *types.Signature) bool {
+	if sig.Recv() == nil {
+		return false
+	}
+	t := sig.Recv().Type()
+	if p, ok := t.(*types.Pointer); ok {
+		t = p.Elem()
+	}
+	n, ok := t.(*types.Named)
+	return ok && n.TypeParams().Len() > 0
 }
 
 // freeze rewrites the expression of c into package-independent source
@@ -148,9 +161,10 @@ func checkCalls(pass *analysis.Pass) {
 			if !ok {
 				return true
 			}
-			fn := typeutil.StaticCallee(pass.TypesInfo, call)
+			// Callee includes calls of interface methods.
+			fn, _ := typeutil.Callee(pass.TypesInfo, call).(*types.Func)
 			var fact requireFact
-			if fn == nil || !pass.ImportObjectFact(fn, &fact) {
+			if fn == nil || !pass.ImportObjectFact(fn.Origin(), &fact) {
 				return true
 			}
 			if call.Ellipsis.IsValid() || len(call.Args) != fn.Signature().Params().Len() {
